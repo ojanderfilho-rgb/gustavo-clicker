@@ -1,0 +1,716 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gustavo Clicker - O Grande Gustavo</title>
+    <!-- Carrega o Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de fontes e cores do Tailwind -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc; /* light gray background */
+        }
+        .cookie-button {
+            transition: transform 0.05s ease-out;
+            /* O botão agora é transparente para exibir a imagem */
+            background-color: transparent !important; 
+            /* A box-shadow foi removida para eliminar a borda/brilho */
+        }
+        .cookie-button:active {
+            transform: scale(0.95);
+        }
+        .upgrade-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background-color: #f0f4f8;
+            cursor: pointer;
+        }
+        /* Estilo para animação de pop-up de cookie */
+        @keyframes floating-text {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        /* Loading spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #f97316; /* Cor laranja */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Tela de Carregamento (Inicialmente visível) -->
+    <div id="loadingScreen" class="absolute inset-0 bg-gray-100 flex flex-col items-center justify-center z-50">
+        <div class="spinner mb-4"></div>
+        <p class="text-xl text-gray-700">Carregando Padaria...</p>
+    </div>
+
+    <!-- Container Principal do Jogo (Inicialmente oculto) -->
+    <div id="gameContainer" class="hidden bg-white shadow-2xl rounded-xl p-6 lg:p-10 w-full max-w-6xl flex flex-col lg:flex-row gap-8">
+        
+        <!-- Painel Esquerdo: Produção de Gustavos -->
+        <div class="lg:w-1/2 flex flex-col items-center p-4 relative overflow-hidden">
+            
+            <!-- MENSAGEM DE VITÓRIA (NOVA) - Absoluta para cobrir o painel -->
+            <div id="winMessageContainer" class="hidden absolute inset-0 bg-yellow-400/90 items-center justify-center p-8 rounded-xl z-20 backdrop-blur-sm">
+                <div class="text-center p-6 bg-white rounded-xl shadow-2xl border-4 border-yellow-700">
+                    <h2 class="text-6xl font-black text-red-700 animate-pulse">🎉 VOCÊ ZEROU! 🎉</h2>
+                    <p class="text-2xl mt-4 font-semibold text-gray-900">Parabéns! Você comprou o máximo de todos os upgrades.</p>
+                </div>
+            </div>
+
+            <h1 class="text-4xl font-extrabold text-orange-600 mb-2">Gustavo Clicker</h1>
+            <p class="text-xl text-gray-700 mb-2">Gustavos: <span id="cookieCount" class="font-black text-4xl">0</span></p>
+            <p class="text-lg text-gray-500 mb-8">CPS (Gustavos por Segundo): <span id="cpsCount" class="font-bold text-green-600">0.0</span></p>
+
+            <!-- NOVO CONTAINER FLEX: Gustavo Principal e Imagens Laterais -->
+            <div class="flex items-center justify-center gap-4 mb-8 w-full">
+                
+                <!-- Imagem da Esquerda (Visível apenas em desktop e maior) -->
+                <div class="hidden lg:block w-24 h-24 rounded-full overflow-hidden shadow-xl border-4 border-gray-300 flex-shrink-0">
+                    <img src="https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/561647248_17849226801570948_4452890132218339704_n.jpg" 
+                         alt="Imagem Lateral Decorativa" 
+                         class="w-full h-full object-cover">
+                </div>
+
+                <!-- O Grande Gustavo Clicável (Com container relativo para popups) -->
+                <div id="cookieContainer" class="relative flex-shrink-0">
+                    <button id="mainCookie" class="cookie-button bg-transparent hover:bg-gray-50/10 font-black rounded-full w-64 h-64 lg:w-80 lg:h-80 flex items-center justify-center transform transition duration-150 ease-out focus:outline-none">
+                        <!-- IMAGEM ATUALIZADA AQUI -->
+                        <img src="https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/561647248_17849226801570948_4452890132218339704_n.jpg" alt="O Grande Gustavo" class="w-full h-full object-contain">
+                    </button>
+                </div>
+                
+                <!-- Imagem da Direita (Visível apenas em desktop e maior) -->
+                <div class="hidden lg:block w-24 h-24 rounded-full overflow-hidden shadow-xl border-4 border-gray-300 flex-shrink-0">
+                    <img src="https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/561647248_17849226801570948_4452890132218339704_n.jpg" 
+                         alt="Imagem Lateral Decorativa" 
+                         class="w-full h-full object-cover">
+                </div>
+            </div>
+            
+            <!-- Exibição do Poder do Clique -->
+            <p class="mt-4 text-xl text-gray-600">Poder do Clique: <span id="clickPowerCount" class="font-bold text-orange-500">1</span></p>
+
+            <!-- Botão de Reset (Confirmado) -->
+            <button id="resetButton" class="mt-8 px-6 py-3 bg-red-600 text-white font-bold rounded-lg shadow-lg hover:bg-red-700 transition duration-150 transform hover:scale-105">
+                Reiniciar Jogo (CUIDADO!)
+            </button>
+        </div>
+
+        <!-- Painel Direito: Upgrades e Loja -->
+        <div class="lg:w-1/2 bg-gray-50 p-4 rounded-lg shadow-inner">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4 border-b pb-2">Loja de Upgrades</h2>
+            <div id="upgradeList" class="space-y-4">
+                <!-- Upgrades serão inseridos aqui pelo JavaScript -->
+            </div>
+            
+            <div id="messages" class="mt-6 p-3 bg-blue-100 border border-blue-300 text-blue-800 rounded-lg hidden">
+                <p id="messageText" class="text-sm"></p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Ativa o log de debug para o Firestore
+        setLogLevel('Debug');
+
+        // --- Configurações Iniciais do Firebase ---
+
+        // VÁRIAVEIS ESPECÍFICAS DO AMBIENTE CANVAS - OBRIGATÓRIAS AQUI PARA O FUNCIONAMENTO NO EDITOR
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const canvasAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const canvasFirebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : null;
+        
+        // =========================================================================
+        // SE VOCÊ FOR COLOCAR ESTE CÓDIGO NA INTERNET, PREENCHA ABAIXO COM A SUA
+        // PRÓPRIA CONFIGURAÇÃO DO FIREBASE PARA HABILITAR O SALVAMENTO DE PROGRESSO!
+        // =========================================================================
+        const CUSTOM_FIREBASE_CONFIG = {
+            // Exemplo:
+            // apiKey: "AIzaSy...",
+            // authDomain: "seus-cookies.firebaseapp.com",
+            // projectId: "seus-cookies",
+        };
+
+        // Decisão de Configuração: Prioriza Canvas se presente, senão usa a CUSTOM.
+        let firebaseConfig = canvasFirebaseConfig && Object.keys(canvasFirebaseConfig).length > 0 
+            ? canvasFirebaseConfig 
+            : CUSTOM_FIREBASE_CONFIG;
+        
+        // Token de autenticação: usa o do Canvas se estiver presente, senão nulo.
+        const initialAuthToken = canvasAuthToken; 
+        
+        // Se a configuração final ainda estiver vazia, o jogo irá rodar OFFLINE
+        if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+            console.warn("ATENÇÃO: Nenhuma configuração Firebase válida encontrada. O progresso NÃO será salvo.");
+            // Define um objeto vazio que permite que initializeApp seja chamado, mas falhará em seguida.
+            firebaseConfig = {}; 
+        }
+
+        // --- Variáveis Globais do Firebase ---
+        let db;
+        let auth;
+        let userId = null;
+        
+        // --- Variáveis de Estado do Jogo (serão carregadas ou salvas no Firestore) ---
+        let cookies = 0; // O nome da variável interna 'cookies' é mantido por conveniência
+        let cps = 0; // Cookies Per Second
+        let clickPower = 1; // Poder do clique manual (base 1)
+        let gameWon = false; // Novo estado para controlar a vitória
+        
+        // OBRIGATÓRIO: Adicionado maxCount para definir o limite de upgrades (50 níveis).
+        const MAX_LEVELS = 50; 
+
+        // Lista de Upgrades
+        let upgrades = [
+            { id: 'powerClick', name: 'Força do Clique', description: 'Aumenta o poder de cada clique manual. (+1 por nível)', baseCost: 50, baseClickIncrease: 1, count: 0, maxCount: MAX_LEVELS },
+            { id: 'cursor', name: 'Cursor', description: 'Clica automaticamente uma vez por segundo. (0.1 CPS)', baseCost: 15, baseCps: 0.1, count: 0, maxCount: MAX_LEVELS },
+            { id: 'grandma', name: 'Vovó', description: 'Uma vovó gentil que assa Gustavos. (1 CPS)', baseCost: 100, baseCps: 1, count: 0, maxCount: MAX_LEVELS }, // Texto atualizado
+            { id: 'farm', name: 'Fazenda', description: 'Cultiva ingredientes para mais Gustavos. (8 CPS)', baseCost: 1100, baseCps: 8, count: 0, maxCount: MAX_LEVELS }, // Texto atualizado
+            { id: 'mine', name: 'Mina', description: 'Minera ingredientes preciosos para Gustavos de luxo. (47 CPS)', baseCost: 12000, baseCps: 47, count: 0, maxCount: MAX_LEVELS }, // Texto atualizado
+            { id: 'wizardTower', name: 'Torre do Mago', description: 'Magia que transforma mana em massa de Gustavo. (60 CPS)', baseCost: 70000, baseCps: 60, count: 0, maxCount: MAX_LEVELS }, // Texto atualizado
+            { id: 'factory', name: 'Fábrica', description: 'Máquinas automatizadas que produzem Gustavos em escala industrial. (260 CPS)', baseCost: 130000, baseCps: 260, count: 0, maxCount: MAX_LEVELS }, // Texto atualizado
+            { id: 'temple', name: 'Templo Antigo', description: 'Desbloqueia um poder ancestral que aumenta muito o clique. (+5 por nível)', baseCost: 20000, baseClickIncrease: 5, count: 0, maxCount: MAX_LEVELS },
+            { id: 'bank', name: 'Banco', description: 'Investimentos inteligentes que geram um fluxo constante de Gustavos. (1,400 CPS)', baseCost: 1400000, baseCps: 1400, count: 0, maxCount: MAX_LEVELS } // Texto atualizado
+        ];
+
+        // Elementos do DOM
+        const gameContainer = document.getElementById('gameContainer');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const cookieCountElement = document.getElementById('cookieCount');
+        const cpsCountElement = document.getElementById('cpsCount');
+        const clickPowerCountElement = document.getElementById('clickPowerCount');
+        const mainCookieButton = document.getElementById('mainCookie');
+        const upgradeListElement = document.getElementById('upgradeList');
+        const cookieContainer = document.getElementById('cookieContainer');
+        const messagesElement = document.getElementById('messages');
+        const messageTextElement = document.getElementById('messageText');
+        const resetButton = document.getElementById('resetButton');
+        const winMessageContainer = document.getElementById('winMessageContainer'); 
+
+        // --- Variáveis de Áudio ---
+        const bgMusic = new Audio('https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/Analog%20Horror%20Funk.mp3');
+        bgMusic.loop = true;
+        bgMusic.volume = 0.2; 
+        const clickSound = new Audio('https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/clicksoundeffect.mp3');
+        clickSound.volume = 0.5; 
+        const errorSound = new Audio('https://raw.githubusercontent.com/ojanderfilho-rgb/qwerty/main/tai-lung-como-nao-posso_NrQYPc2.mp3');
+        errorSound.volume = 0.8; 
+
+        const ERROR_SOUND_COOLDOWN = 2000; 
+        let lastErrorSoundTime = 0;
+
+
+        /**
+         * Toca o som de clique, permitindo sobreposição para cliques rápidos.
+         */
+        function playClickSound() {
+            const soundClone = clickSound.cloneNode(); 
+            soundClone.play().catch(e => {
+                 // Lida com erros de autoplay
+            });
+        }
+        
+        /**
+         * Toca o som de erro de dinheiro insuficiente, respeitando o cooldown.
+         */
+        function playErrorSound() {
+            const currentTime = Date.now();
+            
+            if (currentTime > lastErrorSoundTime + ERROR_SOUND_COOLDOWN) {
+                lastErrorSoundTime = currentTime; 
+                
+                clickSound.pause(); 
+                clickSound.currentTime = 0;
+
+                errorSound.currentTime = 0;
+                errorSound.play().catch(e => {
+                     // Lida com erros de autoplay
+                });
+            }
+        }
+        
+        // --- Funções Auxiliares de Formatação e UI ---
+
+        /**
+         * Formata um número grande de forma legível (e.g., 1234567 -> 1.23 Milhão)
+         */
+        function formatNumber(num) {
+            if (num === 0) return '0';
+            
+            if (num < 1000) {
+                return num % 1 === 0 ? num.toString() : num.toFixed(1);
+            }
+
+            const units = ['', ' Mil', ' Milhão', ' Bilhão', ' Trilhao'];
+            let i = 0;
+            let formattedNum = num;
+
+            while (formattedNum >= 1000 && i < units.length - 1) {
+                formattedNum /= 1000;
+                i++;
+            }
+
+            return (formattedNum).toFixed(2).replace(/\.00$/, '') + units[i];
+        }
+
+        /**
+         * Exibe uma mensagem de notificação temporária.
+         */
+        function displayMessage(text, type = 'info') {
+            messagesElement.classList.remove('hidden', 'bg-red-100', 'border-red-300', 'text-red-800', 'bg-green-100', 'border-green-300', 'text-green-800', 'bg-blue-100', 'border-blue-300', 'text-blue-800');
+            
+            if (type === 'error') {
+                messagesElement.classList.add('bg-red-100', 'border-red-300', 'text-red-800');
+            } else if (type === 'success') {
+                messagesElement.classList.add('bg-green-100', 'border-green-300', 'text-green-800');
+            } else {
+                messagesElement.classList.add('bg-blue-100', 'border-blue-300', 'text-blue-800');
+            }
+            
+            messageTextElement.textContent = text;
+            messagesElement.classList.remove('hidden');
+
+            setTimeout(() => {
+                messagesElement.classList.add('hidden');
+            }, 3000);
+        }
+
+        /**
+         * Cria um pop-up de texto flutuante no local do clique.
+         */
+        function createFloatingText(amount) {
+            const textElement = document.createElement('div');
+            const formattedAmount = amount % 1 === 0 ? amount.toString() : amount.toFixed(1);
+            textElement.textContent = `+${formattedAmount}`;
+            textElement.className = 'absolute font-black text-xl text-white pointer-events-none z-10';
+            
+            const rect = mainCookieButton.getBoundingClientRect();
+            const containerRect = cookieContainer.getBoundingClientRect();
+            textElement.style.left = `${(rect.left + rect.right) / 2 - containerRect.left}px`;
+            textElement.style.top = `${rect.top - containerRect.top}px`;
+            textElement.style.animation = 'floating-text 1.5s ease-out forwards';
+            textElement.style.textShadow = '0 0 5px #000';
+
+            cookieContainer.appendChild(textElement);
+
+            setTimeout(() => {
+                textElement.remove();
+            }, 1500);
+        }
+
+        // --- Lógica de Persistência (Firestore) ---
+        
+        function getSaveRef() {
+            if (!userId || !db) {
+                console.warn("Salvamento ignorado: Firebase não está ativo.");
+                return null;
+            }
+            // Caminho: /artifacts/{appId}/users/{userId}/cookie_game/state
+            return doc(db, `artifacts/${appId}/users/${userId}/cookie_game/state`);
+        }
+
+        /**
+         * Salva o estado atual do jogo no Firestore.
+         */
+        async function saveGameState() {
+            const saveRef = getSaveRef();
+            if (!saveRef) return; 
+
+            const gameState = {
+                cookies: cookies,
+                upgrades: upgrades.map(u => ({ id: u.id, count: u.count }))
+            };
+            
+            try {
+                await setDoc(saveRef, gameState);
+            } catch (error) {
+                console.error("Erro ao salvar o estado do jogo:", error);
+                displayMessage("Erro ao salvar o progresso. Verifique a configuração do Firebase.", 'error');
+            }
+        }
+
+        /**
+         * Carrega o estado do jogo do Firestore usando onSnapshot.
+         */
+        function loadGameState() {
+            const saveRef = getSaveRef();
+            if (!saveRef) {
+                initializeGameOffline();
+                return;
+            }
+
+            onSnapshot(saveRef, (docSnapshot) => {
+                if (docSnapshot.exists()) {
+                    const loadedState = docSnapshot.data();
+                    
+                    cookies = parseFloat(loadedState.cookies) || 0; 
+                    
+                    if (loadedState.upgrades && Array.isArray(loadedState.upgrades)) {
+                        loadedState.upgrades.forEach(loadedUpgrade => {
+                            const localUpgrade = upgrades.find(u => u.id === loadedUpgrade.id);
+                            if (localUpgrade) {
+                                localUpgrade.count = parseInt(loadedUpgrade.count) || 0; 
+                            }
+                        });
+                    }
+
+                    console.log("Estado do jogo carregado do Firestore.");
+
+                } else {
+                    console.log("Nenhum estado de jogo encontrado. Criando estado inicial.");
+                    saveGameState();
+                }
+
+                // Recalcula todas as estatísticas e verifica a vitória após o carregamento
+                recalculateStats();
+                checkWinCondition(); // Checa se o jogo já foi zerado com o estado carregado
+                updateDisplay();
+                renderUpgrades(); // Garante que os cartões de upgrade sejam renderizados
+
+                // Remove tela de carregamento e inicia o jogo
+                if (loadingScreen.classList.contains('flex')) {
+                    loadingScreen.classList.replace('flex', 'hidden');
+                    gameContainer.classList.remove('hidden');
+                    requestAnimationFrame(gameLoop);
+                    displayMessage("Padaria carregada! Progresso salvo.", 'success');
+                }
+            }, (error) => {
+                console.error("Erro no listener do Firestore:", error);
+                displayMessage("Erro ao carregar o progresso em tempo real.", 'error');
+                initializeGameOffline();
+            });
+        }
+        
+        /**
+         * Inicializa o jogo sem conexão com o Firebase.
+         */
+        function initializeGameOffline() {
+            recalculateStats();
+            updateDisplay();
+            renderUpgrades();
+            
+            if (loadingScreen.classList.contains('flex')) {
+                loadingScreen.classList.replace('flex', 'hidden');
+                gameContainer.classList.remove('hidden');
+                requestAnimationFrame(gameLoop);
+                displayMessage("ATENÇÃO: Jogo rodando OFFLINE. O progresso NÃO será salvo.", 'error');
+            }
+        }
+
+
+        // --- Lógica Principal do Jogo e Condição de Vitória ---
+        
+        /**
+         * Checa se o jogador comprou o número máximo de todos os upgrades.
+         */
+        function checkWinCondition() {
+            // Se o jogo já foi zerado, não precisa checar novamente
+            if (gameWon) return; 
+
+            // Verifica se a contagem de TODOS os upgrades é igual ou maior que o máximo
+            const allMaxed = upgrades.every(upgrade => upgrade.count >= upgrade.maxCount);
+
+            if (allMaxed) {
+                gameWon = true; 
+                displayWinMessage();
+                // O estado do jogo deve ser salvo, mas o loop já se encarrega disso.
+            }
+        }
+
+        /**
+         * Exibe a mensagem de vitória de forma proeminente.
+         */
+        function displayWinMessage() {
+            if (winMessageContainer) {
+                // Estiliza e exibe a mensagem de vitória
+                winMessageContainer.classList.remove('hidden');
+                winMessageContainer.classList.add('flex');
+                
+                // Adiciona a notificação no painel de mensagens (Texto atualizado)
+                displayMessage("PARABÉNS! VOCÊ ZEROU O JOGO! Seu império de Gustavos é imbatível.", 'success');
+            }
+        }
+
+        /**
+         * Atualiza a exibição de Gustavos, CPS e Poder do Clique na tela.
+         */
+        function updateDisplay() {
+            cookieCountElement.textContent = formatNumber(cookies);
+            // Exibe CPS sempre com 2 casas decimais
+            cpsCountElement.textContent = cps.toFixed(2); 
+            // Atualiza o novo contador de Poder do Clique
+            clickPowerCountElement.textContent = formatNumber(clickPower);
+        }
+        
+        /**
+         * Calcula e atualiza o Cookies Per Second (CPS) e o Poder do Clique.
+         */
+        function recalculateStats() {
+            let totalCps = 0;
+            let totalClickPower = 1; // Base de clique é sempre 1
+            
+            for (const upgrade of upgrades) {
+                if (upgrade.baseCps) {
+                    // Upgrades de CPS
+                    totalCps += upgrade.count * upgrade.baseCps;
+                }
+                if (upgrade.id === 'powerClick' || upgrade.id === 'temple') {
+                    // Upgrades de Força do Clique (PowerClick + Temple)
+                    totalClickPower += upgrade.count * (upgrade.baseClickIncrease || 0);
+                }
+            }
+            
+            cps = totalCps;
+            clickPower = totalClickPower; // Atualiza o poder de clique global
+        }
+
+        /**
+         * Função principal de clique no Gustavo.
+         */
+        function clickCookie() {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(e => console.log("Música de fundo falhou ao iniciar (autoplay block).", e));
+            }
+
+            cookies += clickPower; 
+            
+            playClickSound();
+            createFloatingText(clickPower); 
+            
+            updateDisplay();
+            renderUpgrades(); 
+            saveGameState(); 
+        }
+
+
+        /**
+         * Lógica de compra de Upgrade.
+         */
+        function buyUpgrade(id) {
+            const upgrade = upgrades.find(u => u.id === id);
+            if (!upgrade) return;
+            
+            // NOVO: Verifica se o upgrade já atingiu o máximo de níveis
+            if (upgrade.count >= upgrade.maxCount) {
+                displayMessage(`Você já atingiu o máximo (${upgrade.maxCount}) para este upgrade!`, 'info');
+                return;
+            }
+
+            // Fórmula de custo exponencial (Custo Base * 1.15^N)
+            const currentCost = Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.count));
+
+            if (cookies >= currentCost) {
+                cookies -= currentCost;
+                upgrade.count++;
+                
+                playClickSound();
+
+                recalculateStats(); 
+                updateDisplay();
+                renderUpgrades();
+                saveGameState(); 
+                displayMessage(`Você comprou 1x ${upgrade.name}! As estatísticas aumentaram!`, 'success');
+
+                // NOVO: Checa a condição de vitória após a compra
+                checkWinCondition(); 
+
+            } else {
+                playErrorSound();
+                
+                // Texto atualizado
+                displayMessage(`Gustavos Insuficientes. Você precisa de ${formatNumber(currentCost)} Gustavos.`, 'error');
+            }
+        }
+
+        /**
+         * Renderiza a lista de upgrades na loja.
+         */
+        function renderUpgrades() {
+            upgradeListElement.innerHTML = ''; 
+
+            upgrades.forEach(upgrade => {
+                
+                const isMaxed = upgrade.count >= upgrade.maxCount; // NOVO: Checa se atingiu o máximo
+
+                // Se atingiu o máximo, o custo é 'MÁXIMO' e não calcula mais o custo exponencial
+                let currentCost = 0;
+                let currentCostText = '';
+
+                if (isMaxed) {
+                    currentCostText = 'MÁXIMO';
+                } else {
+                    currentCost = Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.count));
+                    // Mantém o emoji do biscoito como símbolo de custo por ser um ícone de "clicker game"
+                    currentCostText = `🍪 ${formatNumber(currentCost)}`; 
+                }
+                
+                const canAfford = cookies >= currentCost;
+                
+                // Estilos Tailwind baseados na capacidade de compra e estado (MAXIMO)
+                let cardClass = '';
+                if (isMaxed) {
+                    cardClass = 'upgrade-card p-4 rounded-lg shadow-md transition-all duration-200 bg-gray-300 border-gray-500 opacity-80 cursor-default';
+                } else {
+                    cardClass = `upgrade-card p-4 rounded-lg shadow-md transition-all duration-200 ${
+                        canAfford ? 'bg-green-200 border-green-500 hover:bg-green-300' : 'bg-red-100 border-red-300 opacity-60'
+                    }`;
+                }
+
+
+                // Conteúdo da descrição baseado no tipo de upgrade
+                let powerInfo = '';
+                if (upgrade.baseCps) {
+                    powerInfo = `(Gera: ${upgrade.baseCps.toFixed(1)} CPS)`;
+                } else if (upgrade.baseClickIncrease) {
+                    powerInfo = `(Aumenta o clique em: +${upgrade.baseClickIncrease})`;
+                }
+
+                // Cria o elemento HTML para o upgrade
+                const upgradeElement = document.createElement('div');
+                upgradeElement.className = cardClass;
+                // Vincula a função de compra ao clique (função buyUpgrade já tem a checagem de MAXIMO)
+                upgradeElement.onclick = () => buyUpgrade(upgrade.id);
+                
+                upgradeElement.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold ${isMaxed ? 'text-gray-600' : (canAfford ? 'text-green-800' : 'text-red-800')}">${upgrade.name} (x${upgrade.count}/${upgrade.maxCount})</h3>
+                        <span class="text-lg font-mono text-gray-900">${currentCostText}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-1">${upgrade.description} ${powerInfo}</p>
+                `;
+                
+                upgradeListElement.appendChild(upgradeElement);
+            });
+        }
+        
+        /**
+         * Reinicia completamente o jogo, resetando todo o progresso.
+         */
+        function resetGame() {
+            // Se o jogo foi zerado, reseta o estado de vitória
+            gameWon = false;
+            winMessageContainer.classList.add('hidden'); // Oculta a mensagem de vitória
+
+            // Redefine todas as variáveis de estado para os valores iniciais
+            cookies = 0;
+            cps = 0;
+            clickPower = 1;
+            
+            // Redefine a contagem de todos os upgrades para zero
+            upgrades.forEach(upgrade => {
+                upgrade.count = 0;
+            });
+
+            // Recalcula e atualiza o display
+            recalculateStats();
+            updateDisplay();
+            renderUpgrades();
+            
+            // Salva o estado resetado no Firestore
+            saveGameState();
+
+            // Texto atualizado
+            displayMessage("Jogo reiniciado com sucesso! Todos os Gustavos sumiram e o progresso foi salvo.", 'error');
+        }
+
+
+        // --- Loop do Jogo (Otimizado) ---
+
+        let lastUpdateTime = performance.now();
+        let saveTimer = 0;
+        const SAVE_INTERVAL_SECONDS = 10; // Salva automaticamente a cada 10 segundos
+
+        /**
+         * O loop principal que adiciona Gustavos com base no CPS.
+         */
+        function gameLoop(currentTime) {
+            if (!gameContainer.classList.contains('hidden')) {
+                const deltaTime = (currentTime - lastUpdateTime) / 1000; 
+                
+                // Só adiciona Gustavos se o jogo não estiver na tela de vitória (embora o Gustavo continue clicável)
+                if (!gameWon) {
+                    cookies += cps * deltaTime; 
+                }
+                
+                saveTimer += deltaTime;
+                if (saveTimer >= SAVE_INTERVAL_SECONDS && db) { 
+                    saveGameState();
+                    saveTimer = 0;
+                }
+                
+                updateDisplay();
+                // A loja é re-renderizada no clique/compra, não no loop
+            }
+            
+            lastUpdateTime = currentTime;
+            requestAnimationFrame(gameLoop); 
+        }
+
+        // --- Inicialização ---
+
+        /**
+         * Inicializa o Firebase e o processo de autenticação.
+         */
+        async function initializeFirebaseAndAuth() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    throw new Error("Configuração Firebase não encontrada ou vazia.");
+                }
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        mainCookieButton.addEventListener('click', clickCookie);
+                        resetButton.addEventListener('click', resetGame); 
+                        loadGameState();
+                    } else {
+                        console.error("Falha na autenticação do Firebase. Não é possível salvar o progresso.");
+                        loadingScreen.textContent = "Erro de autenticação. Recarregue a página.";
+                        initializeGameOffline(); 
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erro ao inicializar Firebase:", error.message);
+                initializeGameOffline();
+            }
+        }
+
+        // Adiciona o listener de clique de qualquer forma para que o jogo funcione imediatamente
+        mainCookieButton.addEventListener('click', clickCookie);
+        resetButton.addEventListener('click', resetGame); 
+        initializeFirebaseAndAuth();
+
+    </script>
+
+</body>
+</html>
